@@ -1,0 +1,446 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { 
+  ChevronRight, 
+  RefreshCw, 
+  Layout, 
+  MessageSquare, 
+  Zap, 
+  User, 
+  Target, 
+  Calendar, 
+  Heart, 
+  BookOpen
+} from 'lucide-react';
+
+/**
+ * 背景画像の設定
+ */
+const BACKGROUND_IMAGE_URL = "https://i.imgur.com/ZtyEJCa.png"; 
+
+/**
+ * データ定義
+ */
+const allQuestions = [
+  { id: 1, part: 1, text: "新しい業務を任されたとき…", a: "まず手順や流れを順番に確認してから進める", b: "全体像や目的をつかんでから細部に入る" },
+  { id: 2, part: 1, text: "長い文章や資料を読むとき…", a: "最初から順番に読み進める", b: "目次や気になる部分を先に見て全体をつかむ" },
+  { id: 3, part: 1, text: "プレゼン資料を作るときは…", a: "構成を決めてから順番に作る", b: "思いついた要素を並べて後から整理する" },
+  { id: 4, part: 1, text: "初めての場所へ向かうときは…", a: "ナビや案内の手順を順番に追う", b: "地図で位置関係を把握して進む" },
+  { id: 5, part: 1, text: "何かを組み立てるときは…", a: "説明書の手順を見ながら順番に進める", b: "完成図を見て全体構造を想像して組む" },
+  { id: 6, part: 1, text: "仕事や作業を進めるときは…", a: "タスクを順番に処理していく", b: "複数のタスクの関係を見て優先順位を決める" },
+  { id: 7, part: 1, text: "過去の出来事を思い出すときは…", a: "出来事を順番に思い出すことが多い", b: "印象的な場面から思い出すことが多い" },
+  { id: 8, part: 1, text: "説明を受けるときは…", a: "結論に至るまでの流れを順番に知りたい", b: "まず結論や全体像を知りたい" },
+  { id: 9, part: 2, text: "新しい単語や用語を覚えるときは…", a: "音読したり言葉として覚える", b: "文字の形や配置で覚える" },
+  { id: 10, part: 2, text: "誰かとの会話を思い出すときは…", a: "誰が何を言ったかの言葉が残る", b: "そのときの表情や雰囲気が残る" },
+  { id: 11, part: 2, text: "店や棚の商品を思い出すときは…", a: "商品名や文字情報を覚えている", b: "パッケージの色や場所を覚えている" },
+  { id: 12, part: 2, text: "映画や動画の感想を話すときは…", a: "ストーリーやセリフについて話す", b: "映像やシーンについて話す" },
+  { id: 13, part: 2, text: "アイデアを考えるときは…", a: "文章やメモで整理する", b: "図やイメージで整理する" },
+  { id: 14, part: 2, text: "新しいシステムを覚えるときは…", a: "説明文やマニュアルを読む", b: "図解や操作画面を見る" },
+  { id: 15, part: 3, text: "仕事で最も避けたい状況に近いのは…", a: "無駄が多く合理性がない", b: "意味や納得感が感じられない", c: "人間関係が悪くなる" },
+  { id: 16, part: 3, text: "他人の意見に納得するときは…", a: "データや論理がしっかりしている", b: "その考え方に深い意味や哲学がある", c: "多くの人にとって良い結果になりそう" },
+  { id: 17, part: 3, text: "達成感を感じる瞬間は…", a: "目標や成果を達成したとき", b: "自分らしい価値を表現できたとき", c: "周囲が喜んでくれたとき" },
+  { id: 18, part: 3, text: "リーダーに求める資質とは…", a: "判断力と結果を出す力", b: "ビジョンや独自の考え", c: "共感力とチームの調整力" },
+  { id: 19, part: 3, text: "SNSで発信するとしたら", a: "役立つ知識や情報", b: "自分の考えや感性", c: "人との交流やコミュニティ" },
+  { id: 20, part: 3, text: "人生の成功とは", a: "成果や実力を積み上げること", b: "自分らしい価値を生き続けること", c: "良い人間関係を築くこと" },
+];
+
+const traitExplanations = {
+  "継次処理": { label: "継次処理タイプ", emoji: "📋", color: "#2d6a4f", bg: "#d8f3dc", desc: "情報を「順番に・一つずつ」処理するタイプです。手順を踏んで着実に進めることが得意で、マニュアルや計画通りに動くと力を発揮します。" },
+  "同時処理": { label: "同時処理タイプ", emoji: "🌐", color: "#1b4332", bg: "#b7e4c7", desc: "情報を「全体像・パターン」として一括処理するタイプです。複数の情報を同時に関連づけて把握することが得意で、物事の繋がりを読み取ります。" },
+  "言語優位": { label: "言語優位タイプ", emoji: "💬", color: "#40916c", bg: "#d8f3dc", desc: "情報を「言葉・文字・音」として入力・記憶するタイプです。話し言葉や文章から情報を得ることが得意で、論理的な説明が自然にできます。" },
+  "視覚優位": { label: "視覚優位タイプ", emoji: "👁️", color: "#52b788", bg: "#d8f3dc", desc: "情報を「色・形・空間配置・映像」として入力・記憶するタイプです。図解やレイアウトから情報を得ることが得意で、視覚支援に強みがあります。" },
+  "Logic": { label: "Logic（論理・合理）", emoji: "⚙️", color: "#2d6a4f", bg: "#b7e4c7", desc: "「効率・根拠・成果」を行動の原動力とするタイプです。合理的な判断を好み、データや論理に基づいて意思決定します。" },
+  "Meaning": { label: "Meaning（感性・意味）", emoji: "✨", color: "#40916c", bg: "#d8f3dc", desc: "「意味・価値・自分らしさ」を行動の原動力とするタイプです。納得感や哲学的な深みを重視し、本質的な問いに向かいます。" },
+  "Social": { label: "Social（対人）", emoji: "🫂", color: "#52b788", bg: "#b7e4c7", desc: "「人とのつながり・貢献・共感」を行動の原動力とするタイプです。周囲の感情を大切にし、チームの和を保ちながら動きます。" },
+};
+
+const characters = {
+  "継次-言語-Logic": { id: 1, name: "精密なる法執行官", catchcopy: "ミスを許さぬ実務の守護神", emoji: "⚖️", color: "#2d6a4f", bg: "#d8f3dc", traits: ["継次処理", "言語優位", "Logic"], role: "校務分掌の規程や、個別の指導計画（IEP）の文言における整合性を徹底的に管理します。法令遵守や安全管理の基準を正確に運用する「実務の要」です。", april: "新年度の「個別の指導計画」作成において、前年度の評価を緻密に分析し、矛盾のない目標設定を行います。学校全体の「防災マニュアル」や「アレルギー対応手順」を誰よりも早く読み込み、職員会議での曖昧な解釈を論理的に正すことで、組織の安全性を高めます。", partners: [{ typeId: 10, name: "俯瞰の設計士", reason: "設計士が「今年度の全体の枠組み」をドカッと作り、法執行官が「細かな運用ルール」を完璧に整える。事務の抜け漏れはゼロ！" }, { typeId: 12, name: "共鳴の共感者", reason: "ガチガチになりがちな法執行官の隣で、共感者が「まあまあ……」と空気をマイルドにしてくれる、最高の「飴と鞭」コンビです。" }] },
+  "継次-言語-Meaning": { id: 2, name: "心に刻む詩人", catchcopy: "言葉に命を吹き込む記録者", emoji: "🖋️", color: "#40916c", bg: "#d8f3dc", traits: ["継次処理", "言語優位", "Meaning"], role: "児童生徒の小さな変化を情緒豊かな言葉で言語化し、連絡帳や通知表の所見において保護者の心に深く届く記述を行います。", april: "出会ったばかりの児童生徒の様子を、単なる事実の羅列ではなく、その子の内面の動きを汲み取った「物語」として記録します。学級通信の第1号では担任としての願いを詩的な感性で綴り、保護者との信頼関係の第一歩を「言葉の力」で築きます。", partners: [{ typeId: 11, name: "直感の開拓者", reason: "開拓者が持ってきた「めちゃくちゃ面白いけど説明不能なアイデア」を、詩人が美しい言葉で言語化して企画書に落とし込む。クリエイティブの塊のようなペアです。" }, { typeId: 1, name: "精密なる法執行官", reason: "ポエムに浸りすぎて提出物を忘れそうな詩人を、法執行官が「先生、情緒はいいので、まずこの書類を15時までに出してください」と現実に引き戻してくれます。" }] },
+  "継次-言語-Social": { id: 3, name: "誠実な伴走者", catchcopy: "一歩に寄り添う対話の達人", emoji: "🤝", color: "#52b788", bg: "#b7e4c7", traits: ["継次処理", "言語優位", "Social"], role: "児童生徒一人ひとりと丁寧に向き合い、言葉を介したコミュニケーションを通じて自尊感情を育みます。傾聴に基づいた面談スキルに優れます。", april: "実態把握期間中、児童生徒一人ひとりとマンツーマンでじっくり話す時間を設けます。相手の話を遮らず、順序立てて聴くことで「この先生は分かってくれる」という安心感を与えます。保護者面談でも家庭のニーズを一つずつ丁寧に拾い上げ、共感的な支援の土台を作ります。", partners: [{ typeId: 7, name: "知の戦略家", reason: "戦略家が「この子の10年後はこうあるべきだ」というデカい地図を描き、伴走者が「じゃあ、今日はこの一歩を一緒に歩こうね」と子供の手を引く。理想的な師弟コンビ！" }, { typeId: 4, name: "完璧な構造技師", reason: "伴走者が子供の心に寄り添っている間に、技師が「先生、話しやすいように椅子の配置を変えておきましたよ」と環境を整えてくれる。至れり尽くせりのチームです。" }] },
+  "継次-視覚-Logic": { id: 4, name: "完璧な構造技師", catchcopy: "迷いを消す視覚支援の鬼", emoji: "📐", color: "#1b4332", bg: "#b7e4c7", traits: ["継次処理", "視覚優位", "Logic"], role: "TEACCHプログラムに基づいた構造化のスペシャリストです。誰が見ても迷わない「視覚支援」を構築します。", april: "教室内のパーテーション配置や、一人ひとりの手順書を論理的に設計します。4月の混乱期、自閉スペクトラム症の児童がパニックにならないよう、1日の流れを視覚的に整理したスケジュールボードを完璧に準備します。無駄のない動線設計で、トラブルを物理的に未然に防ぎます。", partners: [{ typeId: 10, name: "俯瞰の設計士", reason: "設計士が「学校全体のDX化」をぶち上げ、技師が「全教室のQRコード掲示」を具体的に完成させる。視覚情報の鬼コンビとして4月の混乱を爆速で鎮圧！" }, { typeId: 9, name: "共創の演出家", reason: "技師が作った「完璧なスケジュール表」に、演出家が「みんなでこれを楽しもう！」という熱量を吹き込みます。システムに魂が入る瞬間です。" }] },
+  "継次-視覚-Meaning": { id: 5, name: "美の収集家", catchcopy: "教室を彩る感性のクリエイター", emoji: "🎨", color: "#40916c", bg: "#d8f3dc", traits: ["継次処理", "視覚優位", "Meaning"], role: "教室内の掲示物や教材の色彩、レイアウトにおいて、児童生徒の感覚特性に配慮した「落ち着きと美しさ」を両立させます。", april: "刺激過多にならないよう配慮しつつも、温かみのある教室環境を整えます。視覚的なノイズを削ぎ落とした「シンプルで美しい掲示」を行い、4月に配布する教材のフォントや配色にもこだわり、手に取りたくなるような質の高い自作教材を作成します。", partners: [{ typeId: 8, name: "本質の求道者", reason: "求道者の深い哲学を、収集家が見事なビジュアルで表現します。この二人が組むと、教室がもはや「聖域」のような美しさになります。" }, { typeId: 4, name: "完璧な構造技師", reason: "収集家の「こだわりすぎて終わらない装飾」を、技師が「先生、そのポスターはここに貼るのが一番効率的ですよ」と構造的に収めてくれます。" }] },
+  "継次-視覚-Social": { id: 6, name: "献身的なガイド", catchcopy: "成功への地図を描く案内人", emoji: "🗺️", color: "#52b788", bg: "#b7e4c7", traits: ["継次処理", "視覚優位", "Social"], role: "児童生徒の「次にすべきこと」を写真やシンボルで具体的に示し、成功体験をスモールステップで積み重ねさせる指導を得意とします。", april: "新入生に対し、トイレや給食の手順を写真カードで一つずつ示しながら、寄り添うように指導します。児童が「できた！」と思える瞬間を見逃さず、視覚的なフィードバック（シール帳やトークン）を活用して、新しい環境への適応を着実にサポートします。", partners: [{ typeId: 7, name: "知の戦略家", reason: "戦略家が分析した「この子の学習課題」を、ガイドが写真カードや動画を使って分かりやすくナビゲート。データに基づいた確実な成長をサポートします。" }, { typeId: 12, name: "共鳴の共感者", reason: "ガイドが視覚的に教え、共感者が心で支える。言葉が少ない児童生徒にとって、この二人に囲まれることは「最強の安心感」に繋がります。" }] },
+  "同時-言語-Logic": { id: 7, name: "知の戦略家", catchcopy: "混沌を整理する知の司令塔", emoji: "♟️", color: "#1b4332", bg: "#b7e4c7", traits: ["同時処理", "言語優位", "Logic"], role: "学校の教育課程全体を鳥瞰し、各教科の関連性や段階的な目標設定を理論的に統合します。研究主任などの職務に最適です。", april: "「個別の教育支援計画」の長期的なビジョンを描き、卒業後の進路までを見据えた一貫性のある教育プログラムを構築します。4月の段階で、学部の年間行事と各教科のねらいを統合し、最も学習効果の高いカリキュラムの構造を論理的に導き出します。", partners: [{ typeId: 1, name: "精密なる法執行官", reason: "戦略家の「壮大な学校経営案」を、法執行官が「現行の規則でどう実現するか」まで落とし込む。突破力は世界一です！" }, { typeId: 3, name: "誠実な伴走者", reason: "戦略家が忘れがちな「現場の一人ひとりの感情」を伴走者が拾い上げ、戦略に人間味を与えてくれます。" }] },
+  "同時-言語-Meaning": { id: 8, name: "本質の求道者", catchcopy: "教育の真理を問う哲学者", emoji: "🔭", color: "#2d6a4f", bg: "#d8f3dc", traits: ["同時処理", "言語優位", "Meaning"], role: "「障害とは何か」「教育とは何か」という根源的な問いを常に持ち続け、マニュアルを超えた教育的価値をチームに提示します。", april: "新年度の学年会議などで、単なる事務確認に終始せず、「今年度、私たちは子供たちのどのような幸せを目指すのか」という哲学的な視点を共有します。忙しさに埋没しがちな教師たちの視座を高めるような象徴的な言葉を発信します。", partners: [{ typeId: 5, name: "美の収集家", reason: "求道者が語る「教育の真理」を、収集家が美しい掲示物やスライドに変換。職員会議がちょっとしたアート展示会のようになります。" }, { typeId: 10, name: "俯瞰の設計士", reason: "抽象的になりがちな求道者の思考を、設計士が「つまり、システムとしてはこういうことですね？」と図解して整理してくれます。" }] },
+  "同時-言語-Social": { id: 9, name: "共創の演出家", catchcopy: "チームを熱狂させる舞台監督", emoji: "🎭", color: "#52b788", bg: "#b7e4c7", traits: ["同時処理", "言語優位", "Social"], role: "チームティーチングにおいて、異なる強みを持つ教員たちを一つの「チーム」としてまとめ上げ、ダイナミックな授業を構成します。", april: "新しく組む学級・学年スタッフの個性を瞬時に把握し、適材適所の役割分担を提案します。4月の顔合わせの場を、全員が「このチームで頑張りたい」と思えるような一体感を醸成するファシリテーションを行います。", partners: [{ typeId: 4, name: "完璧な構造技師", reason: "演出家が学年を盛り上げている裏で、技師が黙々と「次の活動の道具」を完璧にセットしておく。ライブ会場のスターと敏腕舞台監督のような関係です。" }, { typeId: 1, name: "精密なる法執行官", reason: "盛り上がりすぎてルールを逸脱しそうな演出家を、法執行官が「先生、楽しいのは分かりますが、一応この届出だけは……」と手綱を握ってくれます。" }] },
+  "同時-視覚-Logic": { id: 10, name: "俯瞰の設計士", catchcopy: "システムで学校を変えるDX官", emoji: "🏗️", color: "#1b4332", bg: "#b7e4c7", traits: ["同時処理", "視覚優位", "Logic"], role: "学校全体の時数管理、教員配置、ICT活用による業務効率化をシステムとして設計します。Power Automateなどのツールを使いこなす管理者タイプです。", april: "4月の多忙な校務を、ICTを駆使して一瞬で完了させる仕組みを構築します。学校全体の情報共有のフローを視覚的に整理し、必要な情報にアクセスできる「デジタル職員室」を整備することで、組織全体の負担を軽減します。", partners: [{ typeId: 1, name: "精密なる法執行官", reason: "設計士が作った「複雑な自動集計システム」を、法執行官が毎日コツコツ運用する。学校の事務負担が激減する最強の「自動化コンビ」です！" }, { typeId: 11, name: "直感の開拓者", reason: "開拓者が持ってくる「カオスな新技術」を、設計士が使えるシステムに組み込む。常に新しいことに挑戦し続けるワクワクコンビです。" }] },
+  "同時-視覚-Meaning": { id: 11, name: "直感の開拓者", catchcopy: "常識を壊すアイデアの源泉", emoji: "🚀", color: "#40916c", bg: "#d8f3dc", traits: ["同時処理", "視覚優位", "Meaning"], role: "従来の教育手法にとらわれない、クリエイティブで革新的な教材・授業実践を生み出します。感性豊かな表現活動の指導に長けます。", april: "「初めての授業」で、児童生徒の目を釘付けにするような驚きのある自作デジタル教材を提示します。既存の枠にとらわれない新しい行事の形や、アートを取り入れた教室改革案をビジュアルでプレゼンし、周囲に新しい風を吹き込みます。", partners: [{ typeId: 10, name: "俯瞰の設計士", reason: "開拓者の「ひらめき」を、設計士が「実現可能なプラン」にリデザインします。アイディア倒れを防ぐための必須パートナーです。" }, { typeId: 2, name: "心に刻む詩人", reason: "ビジュアル重視の開拓者と、言葉重視の詩人。表現のジャンルは違えど、お互いの感性を刺激し合えるクリエイティブ・ユニットになります。" }] },
+  "同時-視覚-Social": { id: 12, name: "共鳴の共感者", catchcopy: "空気を読み解く心の調律師", emoji: "🎵", color: "#52b788", bg: "#b7e4c7", traits: ["同時処理", "視覚優位", "Social"], role: "集団全体の空気感や、言葉にならない児童生徒の「サイン」を瞬時に察知し、トラブルが起きる前に場を調整する卓越した対人スキルを持ちます。", april: "4月の緊張感の中で、不安定になっている児童や疲弊している同僚をいち早く見つけ出し、フォローに入ります。言葉での説明が難しい児童に対しても、その表情や動きからニーズを察知し、安心の場を作り出します。", partners: [{ typeId: 1, name: "精密なる法執行官", reason: "クラスの秩序を守る法執行官と、子供の心をケアする共感者。規律と愛情のバランスがとれた理想的なクラス運営ができます。" }, { typeId: 6, name: "献身的なガイド", reason: "視覚的な配慮と情緒的な配慮が組み合わさり、パニックの多い現場でも、嵐が去るのを待つような穏やかな支援が可能になります。" }] },
+};
+
+const loadingMessages = [
+  "🧠 思考のクセをスキャン中...",
+  "📅 4月のカレンダーをシミュレート中...",
+  "🔍 12タイプからあなたを特定中...",
+  "✨ 特性の強みを解析中...",
+  "💼 最適なチーム編成を計算中...",
+];
+
+/**
+ * ユーティリティ
+ */
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * メインコンポーネント
+ */
+const App = () => {
+  const [screen, setScreen] = useState('top'); // top, quiz, loading, result
+  const [current, setCurrent] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+  const [loadIdx, setLoadIdx] = useState(0);
+  const [questions, setQuestions] = useState([]);
+  const [animating, setAnimating] = useState(false);
+
+  const startQuiz = () => {
+    setQuestions(shuffleArray(allQuestions));
+    setAnswers({});
+    setCurrent(0);
+    setScreen('quiz');
+  };
+
+  const handleAnswer = (qId, choice) => {
+    if (animating) return;
+    setAnimating(true);
+    
+    setAnswers(prev => ({ ...prev, [qId]: choice }));
+    
+    setTimeout(() => {
+      if (current < questions.length - 1) {
+        setCurrent(prev => prev + 1);
+        setAnimating(false);
+      } else {
+        setScreen('loading');
+        runLoading();
+      }
+    }, 250);
+  };
+
+  const runLoading = () => {
+    let idx = 0;
+    const interval = setInterval(() => {
+      idx++;
+      if (idx < loadingMessages.length) {
+        setLoadIdx(idx);
+      } else {
+        clearInterval(interval);
+        setTimeout(() => {
+          showResult();
+        }, 800);
+      }
+    }, 800);
+  };
+
+  const showResult = () => {
+    let seqCount = 0, simCount = 0;
+    for (let i = 1; i <= 8; i++) {
+      if (answers[i] === 'a') seqCount++;
+      else if (answers[i] === 'b') simCount++;
+    }
+    const cog = seqCount >= simCount ? "継次" : "同時";
+
+    let langCount = 0, visCount = 0;
+    for (let i = 9; i <= 14; i++) {
+      if (answers[i] === 'a') langCount++;
+      else if (answers[i] === 'b') visCount++;
+    }
+    const input = langCount >= visCount ? "言語" : "視覚";
+
+    let logicCount = 0, meaningCount = 0, socialCount = 0;
+    for (let i = 15; i <= 20; i++) {
+      if (answers[i] === 'a') logicCount++;
+      else if (answers[i] === 'b') meaningCount++;
+      else if (answers[i] === 'c') socialCount++;
+    }
+    let motivation;
+    if (logicCount >= meaningCount && logicCount >= socialCount) motivation = "Logic";
+    else if (meaningCount > logicCount && meaningCount >= socialCount) motivation = "Meaning";
+    else motivation = "Social";
+
+    const key = `${cog}-${input}-${motivation}`;
+    setResult(characters[key]);
+    setScreen('result');
+  };
+
+  const restart = () => {
+    setScreen('top');
+    setResult(null);
+  };
+
+  const progress = questions.length > 0 ? ((Object.keys(answers).length / questions.length) * 100) : 0;
+  const partLabels = { 1: "第1部：認知プロセス", 2: "第2部：情報の入り口", 3: "第3部：行動の原動力" };
+
+  // 背景のインラインスタイル定義 (トーンを暗めに調整)
+  const backgroundStyle = {
+    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.75)), url(${BACKGROUND_IMAGE_URL})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundAttachment: 'fixed',
+    backgroundRepeat: 'no-repeat',
+  };
+
+  return (
+    <div className="min-h-screen text-slate-100 font-sans transition-all duration-700" style={backgroundStyle}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
+        body { font-family: 'M PLUS Rounded 1c', sans-serif; margin: 0; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pulse-slow { animation: pulse 3s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+      `}</style>
+
+      {/* ヘッダー */}
+      <div className="max-w-md mx-auto pt-6 px-4 flex justify-between items-center relative z-10">
+        <div className="flex items-center gap-2 bg-black/30 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm border border-white/10">
+          <div className="w-6 h-6 bg-emerald-600 rounded-md flex items-center justify-center text-white font-bold text-xs">12</div>
+          <span className="text-[10px] font-bold text-emerald-100 tracking-tight">CAREER DIAGNOSIS</span>
+        </div>
+      </div>
+
+      <main className="max-w-md mx-auto px-4 py-8 relative z-10">
+        
+        {/* TOP SCREEN */}
+        {screen === 'top' && (
+          <div className="fade-in space-y-8 text-center">
+            <div className="space-y-4 pt-4">
+              <div className="inline-block px-4 py-1.5 bg-emerald-600/80 text-white rounded-full text-xs font-bold tracking-widest uppercase mb-2 shadow-sm">
+                Special Needs Education Ver.
+              </div>
+              <h1 className="text-3xl font-extrabold text-white leading-tight drop-shadow-lg">
+                12タイプ別<br />
+                <span className="text-emerald-400">新年度の働き方診断</span>
+              </h1>
+              <p className="text-slate-200 text-sm leading-relaxed px-4 font-medium drop-shadow-md">
+                あなたの認知特性と動機付けタイプを分析し、<br />
+                最も輝ける4月の過ごし方と相棒をご提案します。
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: "思考", icon: <Zap size={18} />, color: "bg-white/10 text-amber-400" },
+                { label: "強み", icon: <Target size={18} />, color: "bg-white/10 text-blue-400" },
+                { label: "相性", icon: <Heart size={18} />, color: "bg-white/10 text-rose-400" }
+              ].map(item => (
+                <div key={item.label} className={`${item.color} backdrop-blur-md p-4 rounded-2xl flex flex-col items-center gap-2 shadow-sm border border-white/20`}>
+                  {item.icon}
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">{item.label}</span>
+                </div>
+              ))}
+            </div>
+
+            <button 
+              onClick={startQuiz}
+              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-5 rounded-2xl shadow-lg shadow-emerald-900/40 transition-all active:scale-95 flex items-center justify-center gap-3 group"
+            >
+              診断を開始する
+              <ChevronRight className="group-hover:translate-x-1 transition-transform" />
+            </button>
+
+            <div className="pt-4 border-t border-white/10">
+              <p className="text-[10px] text-slate-300 font-bold tracking-wide flex items-center justify-center gap-2">
+                <BookOpen size={12} />
+                カメダの知見に基づいた専門的アプローチ
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* QUIZ SCREEN */}
+        {screen === 'quiz' && questions.length > 0 && (
+          <div className="fade-in space-y-8">
+            <div className="space-y-4">
+              <div className="flex justify-between items-end px-1">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold text-emerald-400 tracking-widest uppercase bg-black/40 px-2 py-0.5 rounded-full border border-white/10">{partLabels[questions[current].part]}</span>
+                  <div className="text-2xl font-black text-white drop-shadow-sm">Q.{current + 1} <span className="text-sm font-normal text-slate-300 ml-1">/ {questions.length}</span></div>
+                </div>
+                <div className="text-xs font-bold text-slate-300 mb-1">{Math.round(progress)}%</div>
+              </div>
+              <div className="h-2 w-full bg-white/10 backdrop-blur-sm rounded-full overflow-hidden border border-white/10">
+                <div 
+                  className="h-full bg-emerald-500 transition-all duration-500 ease-out shadow-[0_0_15px_rgba(16,185,129,0.5)]" 
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white/95 backdrop-blur-xl p-8 rounded-[32px] shadow-2xl shadow-black/30 border border-white/20 min-h-[140px] flex items-center">
+              <h2 className="text-xl font-bold text-slate-800 leading-snug">
+                {questions[current].text}
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                { key: 'a', text: questions[current].a },
+                { key: 'b', text: questions[current].b },
+                ...(questions[current].c ? [{ key: 'c', text: questions[current].c }] : [])
+              ].map((opt, idx) => (
+                <button
+                  key={opt.key}
+                  onClick={() => handleAnswer(questions[current].id, opt.key)}
+                  className="w-full group p-5 bg-black/40 hover:bg-emerald-600/40 backdrop-blur-md border border-white/20 hover:border-emerald-400 rounded-2xl transition-all duration-200 text-left flex items-start gap-4 active:scale-98 shadow-sm"
+                >
+                  <div className={`w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-xs font-black ${idx === 0 ? 'bg-emerald-500 text-white' : idx === 1 ? 'bg-blue-500 text-white' : 'bg-purple-500 text-white'}`}>
+                    {opt.key.toUpperCase()}
+                  </div>
+                  <span className="text-white font-bold leading-relaxed pt-0.5">{opt.text}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* LOADING SCREEN */}
+        {screen === 'loading' && (
+          <div className="fade-in flex flex-col items-center justify-center py-20 space-y-12 bg-black/40 backdrop-blur-2xl rounded-[40px] shadow-2xl border border-white/10">
+            <div className="relative">
+              <div className="w-24 h-24 border-4 border-white/10 border-t-emerald-400 rounded-full animate-spin"></div>
+              <div className="absolute inset-0 flex items-center justify-center text-3xl">🧩</div>
+            </div>
+            
+            <div className="text-center space-y-6 w-full px-8">
+              <h3 className="text-xl font-bold text-white">診断結果を生成中...</h3>
+              <div className="space-y-3">
+                {loadingMessages.map((msg, i) => (
+                  <div 
+                    key={i} 
+                    className={`text-sm font-bold transition-all duration-500 flex items-center justify-center gap-2 ${i <= loadIdx ? 'text-emerald-400 scale-100 opacity-100' : 'text-slate-500 scale-95 opacity-50'}`}
+                  >
+                    {i < loadIdx ? '✓' : i === loadIdx ? '●' : '○'}
+                    {msg}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* RESULT SCREEN */}
+        {screen === 'result' && result && (
+          <div className="fade-in space-y-8">
+            
+            <div className="relative overflow-hidden bg-white/95 backdrop-blur-xl rounded-[40px] shadow-2xl shadow-black/40 border border-white/20">
+              <div className="p-8 pb-4 text-center space-y-4" style={{ backgroundColor: result.bg + 'CC' }}>
+                <div className="text-7xl mb-4 pulse-slow drop-shadow-sm">{result.emoji}</div>
+                <div className="space-y-1">
+                  <div className="text-xs font-black text-emerald-900 tracking-[0.2em] uppercase opacity-60">Result Profile</div>
+                  <h1 className="text-3xl font-black text-slate-900">{result.name}</h1>
+                  <p className="text-emerald-800 font-bold italic text-sm">「{result.catchcopy}」</p>
+                </div>
+              </div>
+              
+              <div className="p-8 pt-6 space-y-6">
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {result.traits.map(t => (
+                    <span key={t} className="px-3 py-1 bg-slate-200/50 text-slate-700 rounded-full text-[10px] font-bold flex items-center gap-1.5 border border-slate-300 shadow-sm">
+                      {traitExplanations[t]?.emoji} {t}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                    <User size={16} />
+                    <span>教師としての役割</span>
+                  </div>
+                  <div className="bg-slate-50/80 p-5 rounded-2xl border border-emerald-100/50 leading-relaxed text-sm text-slate-600 shadow-sm">
+                    {result.role}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-rose-800 font-bold text-sm">
+                    <Calendar size={16} />
+                    <span>4月の働き方アドバイス</span>
+                  </div>
+                  <div className="bg-slate-50/80 p-5 rounded-2xl border border-rose-100/50 leading-relaxed text-sm text-slate-600 font-medium shadow-sm">
+                    {result.april}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-lg font-black text-white flex items-center gap-2 px-2 drop-shadow-md">
+                <Layout size={20} className="text-emerald-400" />
+                あなたの脳タイプ特性
+              </h3>
+              <div className="space-y-3">
+                {result.traits.map(t => {
+                  const info = traitExplanations[t];
+                  return (
+                    <div key={t} className="bg-white/95 p-5 rounded-3xl shadow-xl border border-white/20 flex gap-4 items-start">
+                      <div className="w-12 h-12 rounded-2xl flex-shrink-0 flex items-center justify-center text-2xl shadow-inner" style={{ backgroundColor: info.bg }}>
+                        {info.emoji}
+                      </div>
+                      <div className="space-y-1">
+                        <div className="font-black text-sm text-slate-800">{info.label}</div>
+                        <p className="text-xs text-slate-500 leading-relaxed">{info.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-lg font-black text-white flex items-center gap-2 px-2 drop-shadow-md">
+                <Heart size={20} className="text-rose-400" />
+                おすすめの相棒
+              </h3>
+              <div className="grid gap-3">
+                {result.partners.map((p, idx) => {
+                  const pData = Object.values(characters).find(c => c.id === p.typeId);
+                  return (
+                    <div key={idx} className="bg-white/95 p-5 rounded-3xl shadow-xl border border-white/20 space-y-3 group hover:border-emerald-400 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="text-3xl drop-shadow-sm">{pData?.emoji}</div>
+                        <div>
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type {p.typeId}</div>
+                          <div className="font-black text-slate-800">{p.name}</div>
+                        </div>
+                      </div>
+                      <div className="text-xs text-slate-600 leading-relaxed bg-slate-100 p-4 rounded-xl italic border border-slate-200">
+                        {p.reason}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 pt-4">
+              <button 
+                onClick={restart}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-2 shadow-2xl shadow-black/40 active:scale-95 transition-all"
+              >
+                <RefreshCw size={18} />
+                もう一度診断する
+              </button>
+            </div>
+
+            <footer className="text-center py-8">
+              <p className="text-[10px] font-bold tracking-widest text-white/40">
+                © 2025 SPECIAL NEEDS ED. CAREER LAB
+              </p>
+            </footer>
+          </div>
+        )}
+
+      </main>
+    </div>
+  );
+};
+
+export default App;
